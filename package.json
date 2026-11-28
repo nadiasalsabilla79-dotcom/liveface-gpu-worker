@@ -1,0 +1,11 @@
+{
+  "name": "liveface-studio-railway",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun run index.ts",
+    "start:node": "node server.mjs",
+    "test": "node test.mjs"
+  }
+}

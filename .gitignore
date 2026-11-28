@@ -1,0 +1,10 @@
+.railway/
+.test-entry.ts
+.client-check.mjs
+.worker-check.py
+.bun-out.log
+.bun-err.log
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
