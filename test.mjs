@@ -30,9 +30,19 @@ try {
       "ubah seluruh badan jadi wanita rambut panjang pirang gaun merah",
       (c) =>
         c.clipPrompt.includes("long wavy blonde hair") &&
-        c.clipPrompt.includes("red evening dress") &&
+        c.clipPrompt.includes("wearing elegant red evening dress") &&
         c.negativePrompt.includes("male") &&
+        c.negativePrompt.includes("shirtless") &&
         c.reset === false,
+    ],
+    [
+      "ubah seluruh badan jadi wanita indonesia rambut panjang hitam kaos putih",
+      (c) =>
+        c.clipPrompt.includes("Indonesian woman") &&
+        c.clipPrompt.includes("long sleek black hair") &&
+        c.clipPrompt.includes("white crew-neck cotton t-shirt") &&
+        !c.clipPrompt.includes("transform") &&
+        c.negativePrompt.includes("shirtless"),
     ],
     [
       "ubah seluruh badan jadi robot cyberpunk di kota neon",
@@ -96,7 +106,7 @@ try {
 
   const html = await (await serve.fetch(new Request("http://x/"))).text();
   const m = html.match(/<script type="module">([\s\S]*?)<\/script>/);
-  if (!m || !m[1].includes("connectRelayWS") || !m[1].includes("drawCenterCrop")) {
+  if (!m || !m[1].includes("connectRelayWS") || !m[1].includes("connectLocalDirectWS") || !m[1].includes("drawFitCrop")) {
     throw new Error("client script missing");
   }
   const clientPath = path.join(dir, ".client-check.mjs");

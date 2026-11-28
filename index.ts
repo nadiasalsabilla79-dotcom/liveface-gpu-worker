@@ -16,28 +16,47 @@ interface StudioConfig {
 }
 
 const ID_PHRASES: [string, string][] = [
-  ["seluruh badan", "full upper body and face"],
+  ["ubah seluruh badan menjadi", ""],
+  ["ubah seluruh badan jadi", ""],
+  ["ubah seluruh tubuh menjadi", ""],
+  ["ubah seluruh tubuh jadi", ""],
+  ["seluruh badan menjadi", ""],
+  ["seluruh badan jadi", ""],
+  ["seluruh badan", ""],
+  ["seluruh tubuh", ""],
+  ["ubah menjadi", ""],
+  ["ubah jadi", ""],
+  ["ganti baju jadi", "wearing"],
+  ["ganti pakaian jadi", "wearing"],
+  ["ganti menjadi", ""],
+  ["ganti jadi", ""],
   ["rambut panjang pirang", "long wavy blonde hair"],
-  ["rambut panjang hitam", "long silky black hair"],
+  ["rambut panjang hitam", "long sleek black hair"],
   ["rambut panjang ungu", "long lavender purple hair"],
   ["rambut panjang merah", "long crimson red hair"],
   ["rambut panjang putih", "long silver white hair"],
   ["rambut panjang bergelombang", "long wavy hair"],
   ["rambut panjang lurus", "long straight hair"],
+  ["rambut keriting", "curly voluminous hair"],
+  ["rambut bergelombang", "wavy flowing hair"],
   ["rambut panjang", "long flowing hair"],
-  ["rambut pendek", "short hair"],
+  ["rambut pendek", "short stylish hair"],
   ["rambut pirang", "blonde hair"],
   ["rambut hitam", "black hair"],
   ["rambut putih", "silver white hair"],
-  ["jaket kulit", "black leather jacket"],
-  ["jas hitam", "sharp black tailored tuxedo suit with white dress shirt"],
-  ["gaun merah", "elegant red evening dress"],
-  ["gaun putih", "stylish white dress"],
-  ["baju putih", "white stylish top"],
-  ["baju hitam", "black fitted outfit"],
-  ["kaos putih", "white t-shirt"],
-  ["kaos hitam", "black t-shirt"],
-  ["kacamata hitam", "black sunglasses"],
+  ["jaket kulit", "wearing black leather jacket"],
+  ["jas hitam", "wearing tailored black suit jacket and crisp white dress shirt"],
+  ["gaun merah", "wearing elegant red evening dress"],
+  ["gaun putih", "wearing stylish white dress"],
+  ["baju putih", "wearing opaque crisp white cotton t-shirt"],
+  ["baju hitam", "wearing fitted black t-shirt"],
+  ["kaos putih", "wearing opaque crisp white crew-neck cotton t-shirt covering shoulders"],
+  ["kaos hitam", "wearing opaque black crew-neck cotton t-shirt covering shoulders"],
+  ["kemeja putih", "wearing crisp white button-up dress shirt"],
+  ["kemeja hitam", "wearing crisp black button-up dress shirt"],
+  ["pakai hijab", "wearing stylish silk hijab"],
+  ["berhijab", "wearing stylish silk hijab"],
+  ["kacamata hitam", "wearing black sunglasses"],
   ["kota neon", "cyberpunk neon city background at night"],
   ["pantai senja", "tropical beach at golden sunset"],
   ["matahari terbenam", "golden sunset lighting"],
@@ -45,68 +64,67 @@ const ID_PHRASES: [string, string][] = [
   ["cat air", "watercolor painting style"],
   ["gaya anime", "japanese anime style"],
   ["kartun anime", "japanese anime character"],
+  ["karakter anime", "japanese anime character"],
   ["ksatria baja", "medieval knight in ornate steel armor"],
-  ["wanita muda", "beautiful 22 year old young woman, feminine face and slender shoulders"],
-  ["cewek cantik", "beautiful 22 year old woman, feminine face and slim shoulders"],
-  ["wanita korea", "beautiful young Korean woman, glossy hair, delicate feminine features"],
-  ["wanita indonesia", "beautiful 22 year old Indonesian woman, natural skin pores"],
+  ["pahlawan super", "superhero in detailed armored suit"],
+  ["wanita muda", "beautiful 22 year old young woman, symmetric delicate face"],
+  ["cewek cantik", "beautiful 22 year old woman, symmetric delicate face"],
+  ["wanita korea", "beautiful young Korean woman, glossy hair, symmetric delicate face"],
+  ["wanita indonesia", "beautiful 22 year old Indonesian woman, smooth glowing natural skin"],
+  ["pria berkumis", "mature man with neat mustache"],
+  ["pria berjenggot", "mature man with short beard"],
   ["pria tua", "older man with deep wrinkles and wise eyes"],
   ["cowok ganteng", "handsome young man"],
   ["wajah terluka dan berdarah", "bruised injured face with realistic blood streaks and scratches"],
   ["wajahnya terluka dan berdarah", "bruised injured face with realistic blood streaks and scratches"],
   ["wajah terluka", "bruised scratched face"],
-  ["ubah seluruh badan menjadi", "transform entire person and body into"],
-  ["ubah seluruh badan jadi", "transform entire person and body into"],
-  ["ubah menjadi", "transform into"],
-  ["ubah jadi", "transform into"],
-  ["ganti baju jadi", "wearing"],
-  ["ganti jadi", "transform into"],
   ["pakai baju", "wearing"],
   ["memakai", "wearing"],
   ["pakai", "wearing"],
-  ["rambut keriting", "curly voluminous hair"],
-  ["rambut bergelombang", "wavy flowing hair"],
-  ["pakai hijab", "wearing stylish silk hijab"],
-  ["berhijab", "wearing stylish silk hijab"],
-  ["pria berkumis", "mature man with neat mustache"],
-  ["pria berjenggot", "mature man with short beard"],
-  ["pahlawan super", "superhero in detailed armored suit"],
   ["dasi hitam", "black necktie"],
   ["latar belakang", "background"],
 ];
 
 const ID_WORDS: Record<string, string> = {
-  ubah: "transform",
-  ganti: "change",
-  buat: "make",
-  jadi: "into",
-  menjadi: "into",
-  seluruh: "entire",
-  badan: "body",
-  tubuh: "body",
+  ubah: "",
+  ubahlah: "",
+  ganti: "",
+  buat: "",
+  jadi: "",
+  menjadi: "",
+  seluruh: "",
+  badan: "",
+  tubuh: "",
+  karakter: "character",
+  gaya: "style",
+  cewek: "young woman",
+  cowok: "young man",
   wajah: "face",
   wajahnya: "face",
   rambut: "hair",
   rambutnya: "hair",
-  baju: "outfit",
+  baju: "t-shirt",
   pakaian: "clothing",
-  kaos: "t-shirt",
-  kemeja: "dress shirt",
+  kaos: "crew-neck cotton t-shirt",
+  kemeja: "button-up dress shirt",
   jaket: "jacket",
-  jas: "suit",
+  jas: "suit jacket",
+  hoodie: "hoodie",
+  blazer: "tailored blazer",
   dasi: "necktie",
   gaun: "dress",
   rok: "skirt",
   hijab: "silk hijab",
   topi: "hat",
   kacamata: "glasses",
-  wanita: "young woman, feminine face and shoulders",
-  cewek: "young woman, feminine face and shoulders",
-  perempuan: "young woman",
+  wanita: "beautiful young woman",
+  perempuan: "beautiful young woman",
   pria: "man",
-  cowok: "young man",
   cantik: "beautiful",
   ganteng: "handsome",
+  imut: "cute",
+  mulus: "smooth glowing",
+  kulit: "skin",
   muda: "young",
   tua: "old",
   panjang: "long",
@@ -133,6 +151,9 @@ const ID_WORDS: Record<string, string> = {
   kantor: "modern office",
   angkasa: "outer space",
   galaksi: "glowing galaxy",
+  korea: "Korean",
+  indonesia: "Indonesian",
+  jepang: "Japanese",
   astronot: "astronaut in detailed sci-fi space suit",
   robot: "futuristic cyborg robot in metallic armor",
   ksatria: "medieval knight in steel armor",
@@ -158,20 +179,20 @@ const ID_WORDS: Record<string, string> = {
 };
 
 const ID_MARKERS = new Set([
-  "ubah", "ganti", "buat", "jadi", "menjadi", "seluruh", "badan", "tubuh",
-  "rambut", "baju", "wajah", "wajahnya", "pakai", "memakai", "wanita", "cewek",
-  "pria", "cowok", "hitam", "putih", "merah", "biru", "pirang", "panjang",
-  "pendek", "keriting", "latar", "pantai", "malam", "kacamata", "jaket", "jas",
-  "dasi", "gaun", "hijab", "cantik", "berdarah", "terluka", "dengan", "dan",
-  "yang", "lebih", "ke", "di", "samurai", "astronot", "dokter", "polisi",
+  "ubah", "ubahlah", "ganti", "buat", "jadi", "menjadi", "seluruh", "badan", "tubuh",
+  "karakter", "gaya", "rambut", "baju", "kaos", "kemeja", "wajah", "wajahnya", "pakai",
+  "memakai", "wanita", "cewek", "pria", "cowok", "hitam", "putih", "merah", "biru",
+  "pirang", "panjang", "pendek", "keriting", "latar", "pantai", "malam", "kacamata",
+  "jaket", "jas", "dasi", "gaun", "hijab", "cantik", "mulus", "berdarah", "terluka",
+  "dengan", "dan", "yang", "lebih", "ke", "di", "samurai", "astronot", "dokter", "polisi",
 ]);
 
 function translateToClip(rawPrompt: string): { clipPrompt: string; negativePrompt: string } {
   const text = (rawPrompt || "").trim();
   if (!text) {
     return {
-      clipPrompt: "RAW candid live webcam video of a person, realistic human skin texture, natural indoor lighting, sharp focus",
-      negativePrompt: "blurry, deformed, distorted eyes, extra limbs, mutated hands, low quality, oversaturated",
+      clipPrompt: "RAW candid live webcam portrait, smooth natural skin, clear eyes, soft indoor daylight, DSLR sharp focus, best quality",
+      negativePrompt: "blurry, deformed face, asymmetrical eyes, ugly, blotchy skin, artifacts, extra limbs, low quality",
     };
   }
 
@@ -194,27 +215,35 @@ function translateToClip(rawPrompt: string): { clipPrompt: string; negativePromp
       .replace(/\s+/g, " ")
       .replace(/^[ ,.]+|[ ,.]+$/g, "");
   } else {
-    out = text;
+    out = text
+      .replace(/\b(transform|change|turn|convert|make)\s+(my|me|entire|whole|full)?\s*(body|face|person|appearance)?\s*(into|to)\b/gi, "")
+      .replace(/\s+/g, " ")
+      .replace(/^[ ,.]+|[ ,.]+$/g, "");
   }
 
   const low = out.toLowerCase();
   const isStylized = /\b(anime|cartoon|pixar|disney|comic|manga|painting|watercolor|sketch|cyberpunk|robot|cyborg|illustration|hologram|3d|neon)\b/i.test(low);
-  const wantsFemale = /\b(woman|girl|female|lady|dress|blouse|queen|princess|korean|indonesian woman)\b/i.test(low);
+  const wantsFemale = /\b(woman|girl|female|lady|dress|blouse|queen|princess|korean|indonesian woman|hijab)\b/i.test(low);
   const wantsMale = /\b(man|male|boy|guy|beard|mustache|tuxedo|knight|king)\b/i.test(low) && !wantsFemale;
+  const mentionsOutfit = /\b(t-shirt|shirt|dress|suit|jacket|hoodie|blazer|outfit|clothing|uniform|armor|coat|hijab|wearing)\b/i.test(low);
 
   let clipPrompt = "";
-  let negativePrompt = "deformed, distorted eyes, extra limbs, mutated hands, blurry, low quality, bad anatomy, oversaturated";
+  let negativePrompt = "deformed face, distorted eyes, asymmetrical eyes, cross-eyed, ugly, blurry, blotchy skin, grainy, artifacts, bad anatomy, extra limbs, mutated hands, low quality";
 
   if (isStylized) {
-    clipPrompt = `${out}, crisp high detail, dramatic lighting, live camera framing, sharp focus`;
-    negativePrompt += ", text, watermark";
+    clipPrompt = `${out}, clean smooth shading, symmetric detailed face, crisp sharp focus, masterpiece, best quality`;
+    negativePrompt += ", text, watermark, signature";
   } else {
-    clipPrompt = `RAW candid live webcam video, ${out}, realistic human skin pores, authentic natural indoor lighting, DSLR sharp focus`;
-    negativePrompt = `plastic skin, waxy, airbrushed, anime, cartoon, 3d render, painting, cgi, ${negativePrompt}`;
+    clipPrompt = `RAW photo portrait of ${out}, smooth clean glowing human skin, symmetric face, bright clear expressive eyes, soft natural indoor lighting, DSLR 50mm sharp focus, best quality`;
+    negativePrompt = `plastic doll, waxy, airbrushed, anime, cartoon, 3d render, painting, cgi, ${negativePrompt}`;
+  }
+
+  if (mentionsOutfit) {
+    negativePrompt = `shirtless, topless, bare chest, bare shoulders, spaghetti straps, tank top, nudity, ${negativePrompt}`;
   }
 
   if (wantsFemale) {
-    negativePrompt = `male, man, beard, mustache, stubble, masculine jaw, adam's apple, ${negativePrompt}`;
+    negativePrompt = `male, man, beard, mustache, stubble, chest hair, masculine jaw, adam's apple, ${negativePrompt}`;
   } else if (wantsMale) {
     negativePrompt = `female, woman, makeup, lipstick, ${negativePrompt}`;
   }
@@ -366,13 +395,13 @@ def setup():
 try:
     import torch, websockets
     from huggingface_hub import hf_hub_download
-    from diffusers import StableDiffusionPipeline, AutoencoderTiny
+    from diffusers import StableDiffusionPipeline, AutoencoderKL
     from streamdiffusion import StreamDiffusion
 except ImportError:
     setup()
     import torch, websockets
     from huggingface_hub import hf_hub_download
-    from diffusers import StableDiffusionPipeline, AutoencoderTiny
+    from diffusers import StableDiffusionPipeline, AutoencoderKL
     from streamdiffusion import StreamDiffusion
 
 assert torch.cuda.is_available(), "Aktifkan GPU T4 di Runtime -> Change runtime type terlebih dahulu!"
@@ -389,39 +418,52 @@ pipe = StableDiffusionPipeline.from_single_file(
     load_safety_checker=False,
     use_safetensors=True,
 )
-pipe.vae = AutoencoderTiny.from_pretrained("madebyollin/taesd", torch_dtype=torch.float16)
+pipe.vae = AutoencoderKL.from_pretrained("stabilityai/sd-vae-ft-mse", torch_dtype=torch.float16)
 pipe = pipe.to(device="cuda", dtype=torch.float16)
 
-STRENGTH_TABLE = [[34, 45], [27, 42], [22, 38], [17, 34]]
+STRENGTH_TABLE = [[32, 44], [22, 41], [16, 37], [11, 33]]
 stream = StreamDiffusion(
     pipe,
     t_index_list=STRENGTH_TABLE[1],
     torch_dtype=torch.float16,
-    width=384,
+    width=512,
     height=384,
     do_add_noise=True,
     frame_buffer_size=1,
     use_denoising_batch=True,
-    cfg_type="self",
+    cfg_type="initialize",
 )
 stream.load_lcm_lora()
 stream.fuse_lora()
 stream.unload_lora_weights()
 
-DEFAULT_PROMPT = "RAW candid live webcam video of a beautiful 22 year old Indonesian woman, long silky black hair, realistic skin, sharp focus"
-DEFAULT_NEG = "male, man, beard, mustache, stubble, blurry, deformed, cartoon, anime, low quality"
+DEFAULT_PROMPT = "RAW photo portrait of a beautiful 22 year old Indonesian woman, wearing opaque white t-shirt, long sleek black hair, smooth glowing skin, symmetric face, bright clear eyes, DSLR sharp focus, best quality"
+DEFAULT_NEG = "male, man, beard, mustache, stubble, shirtless, topless, bare chest, deformed face, asymmetrical eyes, blurry, blotchy skin, low quality"
 stream.prepare(
     prompt=DEFAULT_PROMPT,
     negative_prompt=DEFAULT_NEG,
     num_inference_steps=50,
-    guidance_scale=1.15,
+    guidance_scale=1.20,
     delta=1.0,
     seed=42,
 )
 
 @torch.no_grad()
 def update_prompt_safe(prompt: str, negative_prompt: str) -> None:
-    stream.update_prompt(prompt or DEFAULT_PROMPT)
+    do_cfg = stream.guidance_scale > 1.0 and stream.cfg_type in ("initialize", "full")
+    enc = stream.pipe.encode_prompt(
+        prompt=prompt or DEFAULT_PROMPT,
+        device=stream.device,
+        num_images_per_prompt=1,
+        do_classifier_free_guidance=do_cfg,
+        negative_prompt=(negative_prompt or DEFAULT_NEG) if do_cfg else None,
+    )
+    cond = enc[0].repeat(stream.batch_size, 1, 1)
+    if do_cfg:
+        uncond = enc[1].repeat(stream.batch_size if stream.cfg_type == "full" else stream.frame_bff_size, 1, 1)
+        stream.prompt_embeds = torch.cat([uncond, cond], dim=0)
+    else:
+        stream.prompt_embeds = cond
 
 def update_timesteps_safe(t_list) -> None:
     stream.t_list = list(t_list)
@@ -453,7 +495,7 @@ def reseed_safe(seed: int) -> None:
 
 @torch.no_grad()
 def infer_bgr(bgr: np.ndarray) -> np.ndarray:
-    rgb = cv2.cvtColor(cv2.resize(bgr, (384, 384)), cv2.COLOR_BGR2RGB)
+    rgb = cv2.cvtColor(cv2.resize(bgr, (512, 384)), cv2.COLOR_BGR2RGB)
     x_in = torch.from_numpy(rgb).to(device="cuda", dtype=torch.float16).permute(2, 0, 1).unsqueeze(0).mul_(1.0 / 127.5).sub_(1.0)
     x_t = stream.encode_image(x_in)
     x_0 = stream.predict_x0_batch(x_t)
@@ -462,7 +504,7 @@ def infer_bgr(bgr: np.ndarray) -> np.ndarray:
     return cv2.cvtColor(out_u8, cv2.COLOR_RGB2BGR)
 
 # Warmup
-dummy_bgr = np.zeros((384, 384, 3), dtype=np.uint8)
+dummy_bgr = np.zeros((384, 512, 3), dtype=np.uint8)
 for _ in range(4):
     _ = infer_bgr(dummy_bgr)
 print(f"[READY] Membuka koneksi ke ${httpScheme}://${wsHost}...")
@@ -521,7 +563,7 @@ async def run():
                     arr = cv2.imdecode(np.frombuffer(jpg, np.uint8), cv2.IMREAD_COLOR)
                     if arr is None:
                         continue
-                    out_bgr = cv2.resize(arr, (384, 384)) if state["reset"] else infer_bgr(arr)
+                    out_bgr = cv2.resize(arr, (512, 384)) if state["reset"] else infer_bgr(arr)
                     ok, enc = cv2.imencode(".jpg", out_bgr, [cv2.IMWRITE_JPEG_QUALITY, 84])
                     if ok:
                         ms = (time.perf_counter() - t0) * 1000.0
@@ -669,7 +711,7 @@ const HTML_PAGE = `<!DOCTYPE html>
   .dual-stage { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
   @media (max-width: 860px) { .dual-stage { grid-template-columns: 1fr; } }
   .video-card {
-    position: relative; aspect-ratio: 16 / 10; background: #101218;
+    position: relative; aspect-ratio: 4 / 3; background: #101218;
     border-radius: 20px; overflow: hidden; border: 1px solid var(--border);
     display: flex; align-items: center; justify-content: center;
   }
@@ -789,7 +831,7 @@ const HTML_PAGE = `<!DOCTYPE html>
     </div>
 
     <div class="video-card" id="card-ai">
-      <canvas id="out-canvas" width="768" height="768"></canvas>
+      <canvas id="out-canvas" width="768" height="576"></canvas>
       <button class="expand-btn" onclick="toggleFullscreen()" title="Expand video">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="15 3 21 3 21 9"></polyline>
@@ -858,7 +900,7 @@ const demoCanvas = document.getElementById("demo-canvas");
 const outCanvas = document.getElementById("out-canvas");
 const outCtx = outCanvas.getContext("2d");
 const sendCanvas = document.createElement("canvas");
-sendCanvas.width = 384;
+sendCanvas.width = 512;
 sendCanvas.height = 384;
 const sendCtx = sendCanvas.getContext("2d");
 const roomName = new URLSearchParams(location.search).get("room") || "default";
@@ -867,90 +909,162 @@ const state = {
   running: false,
   demoMode: false,
   mirror: true,
-  gpuConnected: false,
-  gpuName: "",
-  gpuFps: 0,
-  gpuInferMs: 0,
+  cloudConnected: false,
+  cloudGpuName: "",
+  cloudGpuFps: 0,
+  cloudGpuInferMs: 0,
+  localConnected: false,
+  localGpuName: "",
+  localGpuFps: 0,
+  localGpuInferMs: 0,
   fallbackStyle: "natural",
   resetActive: false,
   inFlight: 0,
   lastGpuFrameAt: 0,
+  lastPromptPayload: null,
 };
 
 let mediaStream = null;
-let ws = null;
+let cloudWs = null;
+let localWs = null;
 let lastRenderedFps = 0;
 let lastTs = performance.now();
 let frameCount = 0;
 let lastSendMs = 0;
 
+function activeLink() {
+  if (state.localConnected && localWs && localWs.readyState === WebSocket.OPEN) {
+    return { mode: "local", ws: localWs, name: state.localGpuName, fps: state.localGpuFps, ms: state.localGpuInferMs };
+  }
+  if (state.cloudConnected && cloudWs && cloudWs.readyState === WebSocket.OPEN) {
+    return { mode: "cloud", ws: cloudWs, name: state.cloudGpuName, fps: state.cloudGpuFps, ms: state.cloudGpuInferMs };
+  }
+  return null;
+}
+
+function syncControlsToSocket(sock) {
+  if (!sock || sock.readyState !== WebSocket.OPEN) return;
+  const strengthEl = document.getElementById("sel-strength");
+  if (strengthEl) {
+    sock.send(JSON.stringify({ type: "strength", index: parseInt(strengthEl.value || "1", 10) }));
+  }
+  if (state.lastPromptPayload) {
+    sock.send(JSON.stringify(state.lastPromptPayload));
+  }
+}
+
+async function handleIncomingBinary(buf, fromMode) {
+  state.inFlight = fromMode === "local" ? 0 : Math.max(0, state.inFlight - 1);
+  state.lastGpuFrameAt = performance.now();
+  try {
+    const blob = new Blob([buf], { type: "image/jpeg" });
+    const bmp = await createImageBitmap(blob);
+    outCtx.drawImage(bmp, 0, 0, outCanvas.width, outCanvas.height);
+    bmp.close();
+    frameCount++;
+    const now = performance.now();
+    const dt = now - lastTs;
+    if (dt > 0) lastRenderedFps = lastRenderedFps ? (lastRenderedFps * 0.82 + (1000 / dt) * 0.18) : (1000 / dt);
+    lastTs = now;
+    if (frameCount % 6 === 0) {
+      const link = activeLink();
+      const dispFps = fromMode === "local" ? lastRenderedFps : ((link && link.fps) || lastRenderedFps);
+      document.getElementById("b-fps").textContent = \`FPS: \${dispFps.toFixed(1)}\`;
+    }
+  } catch {}
+}
+
 function connectRelayWS() {
   const scheme = location.protocol === "https:" ? "wss:" : "ws:";
   const url = \`\${scheme}//\${location.host}/ws/client?room=\${encodeURIComponent(roomName)}\`;
-  ws = new WebSocket(url);
-  ws.binaryType = "arraybuffer";
-  ws.onopen = () => {
+  cloudWs = new WebSocket(url);
+  cloudWs.binaryType = "arraybuffer";
+  cloudWs.onopen = () => {
     state.inFlight = 0;
-    const strengthEl = document.getElementById("sel-strength");
-    if (strengthEl) {
-      ws.send(JSON.stringify({ type: "strength", index: parseInt(strengthEl.value || "1", 10) }));
-    }
+    syncControlsToSocket(cloudWs);
   };
-  ws.onmessage = async (ev) => {
+  cloudWs.onmessage = async (ev) => {
     if (typeof ev.data === "string") {
       try {
         const msg = JSON.parse(ev.data);
         if (msg.type === "gpu_status") {
-          const prev = state.gpuConnected;
-          state.gpuConnected = !!msg.connected;
-          state.gpuName = msg.gpu || "";
-          state.gpuFps = msg.fps || 0;
-          state.gpuInferMs = msg.inferMs || 0;
-          if (!prev && state.gpuConnected) {
-            state.inFlight = 0;
-          } else if (!state.gpuConnected) {
-            state.lastGpuFrameAt = 0;
-            state.inFlight = 0;
-          }
+          state.cloudConnected = !!msg.connected;
+          state.cloudGpuName = msg.gpu || "";
+          state.cloudGpuFps = msg.fps || 0;
+          state.cloudGpuInferMs = msg.inferMs || 0;
+          state.inFlight = 0;
           updateGpuBadge();
         }
       } catch {}
       return;
     }
-    // Binary JPEG frame back from NVIDIA GPU Worker
-    state.inFlight = Math.max(0, state.inFlight - 1);
-    state.lastGpuFrameAt = performance.now();
-    try {
-      const blob = new Blob([ev.data], { type: "image/jpeg" });
-      const bmp = await createImageBitmap(blob);
-      outCtx.drawImage(bmp, 0, 0, outCanvas.width, outCanvas.height);
-      bmp.close();
-      frameCount++;
-      const now = performance.now();
-      const dt = now - lastTs;
-      if (dt > 0) lastRenderedFps = lastRenderedFps ? (lastRenderedFps * 0.85 + (1000 / dt) * 0.15) : (1000 / dt);
-      lastTs = now;
-      if (frameCount % 6 === 0) {
-        document.getElementById("b-fps").textContent = \`FPS: \${(state.gpuFps || lastRenderedFps).toFixed(1)}\`;
-      }
-    } catch {}
+    if (state.localConnected) return;
+    await handleIncomingBinary(ev.data, "cloud");
   };
-  ws.onclose = () => {
-    state.gpuConnected = false;
-    state.inFlight = 0;
-    state.lastGpuFrameAt = 0;
+  cloudWs.onclose = () => {
+    state.cloudConnected = false;
     updateGpuBadge();
     setTimeout(connectRelayWS, 1500);
   };
 }
 
+function connectLocalDirectWS() {
+  try {
+    const sock = new WebSocket("ws://127.0.0.1:8765");
+    sock.binaryType = "arraybuffer";
+    const probeTimer = setTimeout(() => {
+      if (sock.readyState === WebSocket.CONNECTING) {
+        try { sock.close(); } catch {}
+      }
+    }, 900);
+    sock.onopen = () => {
+      clearTimeout(probeTimer);
+      localWs = sock;
+      state.localConnected = true;
+      state.localGpuName = "RTX Local (<1ms)";
+      state.inFlight = 0;
+      syncControlsToSocket(sock);
+      updateGpuBadge();
+    };
+    sock.onmessage = async (ev) => {
+      if (typeof ev.data === "string") {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === "gpu_status") {
+            state.localConnected = !!msg.connected;
+            state.localGpuName = msg.gpu || "NVIDIA RTX Local";
+            state.localGpuFps = msg.fps || 0;
+            state.localGpuInferMs = msg.inferMs || 0;
+            updateGpuBadge();
+          }
+        } catch {}
+        return;
+      }
+      await handleIncomingBinary(ev.data, "local");
+    };
+    sock.onerror = () => { clearTimeout(probeTimer); };
+    sock.onclose = () => {
+      clearTimeout(probeTimer);
+      if (localWs === sock) localWs = null;
+      state.localConnected = false;
+      state.inFlight = 0;
+      updateGpuBadge();
+      setTimeout(connectLocalDirectWS, 3500);
+    };
+  } catch {
+    setTimeout(connectLocalDirectWS, 3500);
+  }
+}
+
 function updateGpuBadge() {
   const el = document.getElementById("b-gpu");
   const wm = document.getElementById("wm-badge");
-  if (state.gpuConnected) {
-    el.textContent = \`GPU Aktif: \${state.gpuName || "NVIDIA GPU"}\${state.gpuInferMs ? " · " + state.gpuInferMs + "ms" : ""}\`;
+  const link = activeLink();
+  if (link) {
+    const tag = link.mode === "local" ? "GPU Direct (<1ms)" : "GPU Railway Cloud";
+    el.textContent = \`\${tag}: \${link.name || "NVIDIA GPU"}\${link.ms ? " · " + link.ms + "ms" : ""}\`;
     el.className = "pill ok";
-    wm.textContent = \`RAILWAY + \${(state.gpuName || "NVIDIA GPU").slice(0, 22)}\`;
+    wm.textContent = \`\${link.mode === "local" ? "DIRECT 60FPS" : "RAILWAY"} + \${(link.name || "NVIDIA").slice(0, 20)}\`;
   } else {
     el.textContent = "GPU Worker: Belum Terhubung (Mode Filter Browser)";
     el.className = "pill warn";
@@ -967,29 +1081,37 @@ function drawSyntheticDemoFrame(ctx, w, h, tSec) {
   const cx = w * 0.5 + Math.sin(tSec * 1.4) * 26;
   const cy = h * 0.44 + Math.cos(tSec * 1.1) * 10;
   ctx.fillStyle = "#111827";
-  ctx.beginPath(); ctx.ellipse(cx, h * 0.90, w * 0.25, h * 0.26, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx, h * 0.92, w * 0.24, h * 0.27, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = "#e7b99a";
-  ctx.beginPath(); ctx.ellipse(cx, cy, 84, 108, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx, cy, 78, 96, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = "#1a1824";
-  ctx.beginPath(); ctx.ellipse(cx, cy - 38, 88, 78, 0, Math.PI, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx, cy - 34, 82, 70, 0, Math.PI, Math.PI * 2); ctx.fill();
   ctx.fillStyle = "#1f2937";
-  ctx.beginPath(); ctx.arc(cx - 28, cy - 10, 7, 0, Math.PI * 2); ctx.arc(cx + 28, cy - 10, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx - 25, cy - 9, 6.5, 0, Math.PI * 2); ctx.arc(cx + 25, cy - 9, 6.5, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = "#9c4a4a"; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.arc(cx, cy + 25, 22, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy + 22, 20, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
 }
 
-function drawCenterCrop(ctx, src, dstSize, mirror) {
-  const sw = src.videoWidth || src.width || dstSize;
-  const sh = src.videoHeight || src.height || dstSize;
-  const side = Math.max(1, Math.min(sw, sh));
-  const sx = (sw - side) * 0.5;
-  const sy = (sh - side) * 0.5;
+function drawFitCrop(ctx, src, dstW, dstH, mirror) {
+  const sw = src.videoWidth || src.width || dstW;
+  const sh = src.videoHeight || src.height || dstH;
+  const targetRatio = dstW / dstH;
+  const srcRatio = sw / sh;
+  let cropW = sw;
+  let cropH = sh;
+  if (srcRatio > targetRatio) {
+    cropW = sh * targetRatio;
+  } else {
+    cropH = sw / targetRatio;
+  }
+  const sx = (sw - cropW) * 0.5;
+  const sy = (sh - cropH) * 0.5;
   ctx.save();
   if (mirror) {
-    ctx.translate(dstSize, 0);
+    ctx.translate(dstW, 0);
     ctx.scale(-1, 1);
   }
-  ctx.drawImage(src, sx, sy, side, side, 0, 0, dstSize, dstSize);
+  ctx.drawImage(src, sx, sy, cropW, cropH, 0, 0, dstW, dstH);
   ctx.restore();
 }
 
@@ -999,35 +1121,36 @@ function loop(nowMs) {
 
   let src = rawVideo;
   if (state.demoMode) {
-    if (demoCanvas.width !== 512) { demoCanvas.width = 512; demoCanvas.height = 512; }
-    drawSyntheticDemoFrame(demoCanvas.getContext("2d"), 512, 512, nowMs * 0.001);
+    if (demoCanvas.width !== 640) { demoCanvas.width = 640; demoCanvas.height = 480; }
+    drawSyntheticDemoFrame(demoCanvas.getContext("2d"), 640, 480, nowMs * 0.001);
     src = demoCanvas;
   } else if (rawVideo.readyState < 2) {
     return;
   }
 
-  // Watchdog: reset inFlight if worker restarted or dropped a stale frame
-  if (state.inFlight >= 2 && (nowMs - lastSendMs) > 400) {
+  const link = activeLink();
+  const maxInFlight = link && link.mode === "local" ? 1 : 2;
+  const minInterval = link && link.mode === "local" ? 24 : 30;
+  if (state.inFlight >= maxInFlight && (nowMs - lastSendMs) > 250) {
     state.inFlight = 0;
   }
 
-  // Send source frame to connected GPU worker via Railway WSS (with backpressure)
-  if (state.gpuConnected && ws && ws.readyState === WebSocket.OPEN && state.inFlight < 2 && (nowMs - lastSendMs) >= 28) {
+  if (link && state.inFlight < maxInFlight && (nowMs - lastSendMs) >= minInterval) {
     lastSendMs = nowMs;
-    drawCenterCrop(sendCtx, src, 384, state.mirror && !state.demoMode);
+    drawFitCrop(sendCtx, src, sendCanvas.width, sendCanvas.height, state.mirror && !state.demoMode);
     state.inFlight++;
     sendCanvas.toBlob(async (blob) => {
       try {
-        if (blob && ws && ws.readyState === WebSocket.OPEN) {
-          ws.send(await blob.arrayBuffer());
+        if (blob && link.ws && link.ws.readyState === WebSocket.OPEN) {
+          link.ws.send(await blob.arrayBuffer());
         } else {
           state.inFlight = Math.max(0, state.inFlight - 1);
         }
       } catch {
         state.inFlight = Math.max(0, state.inFlight - 1);
       }
-    }, "image/jpeg", 0.80);
-  } else if (!state.gpuConnected || (nowMs - state.lastGpuFrameAt) > 1500) {
+    }, "image/jpeg", 0.84);
+  } else if (!link || (nowMs - state.lastGpuFrameAt) > 1500) {
     // Fallback local preview when GPU worker isn't attached yet
     outCtx.save();
     if (state.resetActive) outCtx.filter = "none";
@@ -1039,7 +1162,7 @@ function loop(nowMs) {
     else if (state.fallbackStyle === "sketch") outCtx.filter = "grayscale(1) contrast(2.0) brightness(1.15)";
     else if (state.fallbackStyle === "hologram") outCtx.filter = "hue-rotate(180deg) saturate(1.4) contrast(1.15)";
     else outCtx.filter = "none";
-    drawCenterCrop(outCtx, src, outCanvas.width, state.mirror && !state.demoMode);
+    drawFitCrop(outCtx, src, outCanvas.width, outCanvas.height, state.mirror && !state.demoMode);
     outCtx.restore();
     frameCount++;
     const dt = nowMs - lastTs;
@@ -1089,6 +1212,16 @@ window.startDemoMode = function() {
   if (!state.running) { state.running = true; requestAnimationFrame(loop); }
 };
 
+function sendCommandAll(payloadObj) {
+  const txt = JSON.stringify(payloadObj);
+  if (localWs && localWs.readyState === WebSocket.OPEN) {
+    try { localWs.send(txt); } catch {}
+  }
+  if (cloudWs && cloudWs.readyState === WebSocket.OPEN) {
+    try { cloudWs.send(txt); } catch {}
+  }
+}
+
 window.submitPrompt = async function() {
   const prompt = document.getElementById("prompt-input").value.trim();
   if (!prompt) return;
@@ -1101,14 +1234,13 @@ window.submitPrompt = async function() {
   state.fallbackStyle = cfg.style;
   state.resetActive = !!cfg.reset;
   document.getElementById("status-hint").textContent = cfg.summary;
-  if (ws && ws.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({
-      type: "prompt",
-      prompt: cfg.clipPrompt,
-      negative_prompt: cfg.negativePrompt,
-      reset: !!cfg.reset,
-    }));
-  }
+  state.lastPromptPayload = {
+    type: "prompt",
+    prompt: cfg.clipPrompt,
+    negative_prompt: cfg.negativePrompt,
+    reset: !!cfg.reset,
+  };
+  sendCommandAll(state.lastPromptPayload);
 };
 
 window.runPreset = function(txt) {
@@ -1117,15 +1249,11 @@ window.runPreset = function(txt) {
 };
 
 window.sendStrength = function(idx) {
-  if (ws && ws.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({ type: "strength", index: parseInt(idx, 10) }));
-  }
+  sendCommandAll({ type: "strength", index: parseInt(idx, 10) });
 };
 
 window.sendReseed = function() {
-  if (ws && ws.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({ type: "reseed", seed: Date.now() % 100000 }));
-  }
+  sendCommandAll({ type: "reseed", seed: Date.now() % 100000 });
 };
 
 window.toggleMirror = function() {
@@ -1156,7 +1284,7 @@ window.takeSnapshot = function() {
 
 window.openPopout = function() {
   const stream = outCanvas.captureStream(60);
-  const win = window.open("", "LiveFaceOBSOutput", "width=768,height=768,menubar=no,toolbar=no,location=no,status=no");
+  const win = window.open("", "LiveFaceOBSOutput", "width=768,height=576,menubar=no,toolbar=no,location=no,status=no");
   if (!win) { alert("Izinkan popup di browser untuk membuka output OBS."); return; }
   win.document.write('<!DOCTYPE html><html><head><title>LiveFace OBS Clean Output</title><style>html,body{margin:0;background:#000;overflow:hidden;width:100%;height:100%}video{width:100%;height:100%;object-fit:cover}</style></head><body><video id="v" autoplay playsinline muted></video></body></html>');
   win.document.close();
@@ -1176,6 +1304,7 @@ document.getElementById("prompt-input").addEventListener("keydown", (e) => {
 });
 
 connectRelayWS();
+connectLocalDirectWS();
 </script>
 </body>
 </html>`;
