@@ -478,7 +478,7 @@ def main() -> None:
                 c_img = pair_state["curr"]
                 period = max(0.032, pair_state["period"])
                 elapsed = now - pair_state["last_ai_ts"]
-                substeps = 3 if period > 0.085 else 2
+                substeps = 4 if period > 0.085 else 3
                 step_idx = pair_state["step_sent"]
                 if p_img is not None and c_img is not None and step_idx < substeps:
                     target_t = (step_idx + 1) / float(substeps)
