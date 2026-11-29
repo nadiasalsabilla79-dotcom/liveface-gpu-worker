@@ -870,6 +870,10 @@ const HTML_PAGE = `<!DOCTYPE html>
       <option value="2">Kekuatan: Kuat (Rambut+Badan Penuh)</option>
       <option value="3">Kekuatan: Maksimal (100% Transform)</option>
     </select>
+    <select id="sel-vae" onchange="sendVaeMode(this.value)">
+      <option value="hd" selected>Kualitas: HD Mulus (~115ms)</option>
+      <option value="fast">Kualitas: Turbo 60FPS (~69ms)</option>
+    </select>
     <button class="small-btn" onclick="sendReseed()">🎲 Ganti Wajah (Seed)</button>
     <button class="small-btn active" id="btn-mirror" onclick="toggleMirror()">Mirror: ON</button>
   </section>
@@ -947,6 +951,10 @@ function syncControlsToSocket(sock) {
   const strengthEl = document.getElementById("sel-strength");
   if (strengthEl) {
     sock.send(JSON.stringify({ type: "strength", index: parseInt(strengthEl.value || "1", 10) }));
+  }
+  const vaeEl = document.getElementById("sel-vae");
+  if (vaeEl) {
+    sock.send(JSON.stringify({ type: "vae_mode", mode: vaeEl.value || "hd" }));
   }
   if (state.lastPromptPayload) {
     sock.send(JSON.stringify(state.lastPromptPayload));
@@ -1250,6 +1258,10 @@ window.runPreset = function(txt) {
 
 window.sendStrength = function(idx) {
   sendCommandAll({ type: "strength", index: parseInt(idx, 10) });
+};
+
+window.sendVaeMode = function(mode) {
+  sendCommandAll({ type: "vae_mode", mode: mode || "hd" });
 };
 
 window.sendReseed = function() {
