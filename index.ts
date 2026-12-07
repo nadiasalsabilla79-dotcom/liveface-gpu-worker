@@ -5,6 +5,7 @@
 interface StudioConfig {
   style: "natural" | "anime" | "cyberpunk" | "noir" | "thermal" | "golden" | "sketch" | "hologram";
   background: "none" | "blur" | "neon_city" | "beach" | "galaxy" | "studio" | "matrix";
+  preserveBg: boolean;
   meshMode: "off" | "wireframe" | "contours" | "hologram";
   meshColor: string;
   accessory: "none" | "sunglasses" | "visor" | "glow_eyes" | "blush";
@@ -196,7 +197,13 @@ function translateToClip(rawPrompt: string): { clipPrompt: string; negativePromp
     };
   }
 
-  let out = text.toLowerCase();
+  let out = text
+    .toLowerCase()
+    .replace(/\b(pertahankan|kunci|jaga)\s+(semua|seluruh\s+)?(latar|background|bg)(\s+(dengan|secara))?(\s+(rapih|rapi|asli|tetap|sama))*/gi, " ")
+    .replace(/\b(latar|background|bg)\s+(cukup\s+)?((di\s*)?pertahankan|tetap\s*asli|tetap|asli|rapih|rapi|kunci)(\s+(dengan|secara)\s+(rapih|rapi))?/gi, " ")
+    .replace(/\b(keep|preserve|lock)\s+(the\s+|my\s+|real\s+|original\s+)?(background|bg)\b/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   const tokens = out.match(/[a-zA-Z]+/g) || [];
   const isIndonesian = tokens.some((t) => ID_MARKERS.has(t));
 
@@ -259,6 +266,7 @@ export function parsePrompt(rawPrompt: string): StudioConfig {
   const cfg: StudioConfig = {
     style: "natural",
     background: "none",
+    preserveBg: true,
     meshMode: "off",
     meshColor: "#00f5ff",
     accessory: "none",
@@ -269,7 +277,11 @@ export function parsePrompt(rawPrompt: string): StudioConfig {
     negativePrompt,
   };
 
-  if (!text || /\b(reset|normal|asli|default|clear|bersihkan|hapus efek|matikan)\b/i.test(low)) {
+  if (
+    !text ||
+    /^(reset|normal|asli|default|clear|matikan)$/i.test(low) ||
+    /\b(reset|clear|bersihkan|hapus efek|matikan efek|matikan filter|kembali normal|kamera asli|wajah asli|foto asli)\b/i.test(low)
+  ) {
     cfg.beautySmooth = 0;
     cfg.reset = true;
     cfg.summary = "Reset ke kamera asli";
@@ -301,6 +313,13 @@ export function parsePrompt(rawPrompt: string): StudioConfig {
   else if (/\b(angkasa|space|galaxy|galaksi)\b/i.test(low)) cfg.background = "galaxy";
   else if (/\b(matrix|hacker)\b/i.test(low)) cfg.background = "matrix";
 
+  const explicitBgPhrase = /\b(ganti|ubah|pindah)\s+(latar|background|backdrop)\b|\bbackground\s+(?!asli|tetap|sama|rapih)[a-z]+\b/i.test(low);
+  cfg.preserveBg = cfg.background === "none" && !explicitBgPhrase;
+  if (/\b(pertahankan|kunci|tetap|asli)\s*(latar|background|bg)\b|\b(latar|background|bg)\s*(asli|tetap|rapih|kunci)\b/i.test(low)) {
+    cfg.preserveBg = true;
+  }
+  tags.push(cfg.preserveBg ? "Latar Asli" : "Latar AI");
+
   if (/\b(visor|robot|cyborg)\b/i.test(low)) cfg.accessory = "visor";
   else if (/\b(kacamata|sunglasses)\b/i.test(low)) cfg.accessory = "sunglasses";
   else if (/\b(blush|imut|cute)\b/i.test(low)) cfg.accessory = "blush";
@@ -324,9 +343,10 @@ interface RoomState {
   gpuFps: number;
   inferMs: number;
   clients: Set<any>;
-  lastPrompt: { prompt: string; negative_prompt: string; reset?: boolean } | null;
+  lastPrompt: { prompt: string; negative_prompt: string; reset?: boolean; preserve_bg?: boolean } | null;
   lastStrength: number | null;
   lastSeed: number | null;
+  lastBgMode: string | null;
 }
 
 const rooms = new Map<string, RoomState>();
@@ -344,6 +364,7 @@ function getRoom(name: string): RoomState {
       lastPrompt: null,
       lastStrength: null,
       lastSeed: null,
+      lastBgMode: null,
     };
     rooms.set(key, r);
   }
@@ -373,7 +394,7 @@ function buildCloudWorkerScript(wsHost: string, proto: string): string {
 # Otomatis terhubung ke Railway (${wsScheme}://${wsHost}/ws/worker)
 # untuk 100% prompt -> ubah seluruh badan, rambut, baju, dan wajah secara live!
 
-import asyncio, json, subprocess, sys, threading, time
+import asyncio, json, pathlib, subprocess, sys, threading, time, urllib.request
 import cv2, numpy as np
 
 RAILWAY_HOST = "${wsHost}"
@@ -493,20 +514,78 @@ def reseed_safe(seed: int) -> None:
     stream.init_noise = torch.randn((stream.batch_size, 4, stream.latent_height, stream.latent_width), generator=gen).to(device=stream.device, dtype=stream.dtype)
     stream.stock_noise = torch.zeros_like(stream.init_noise)
 
+RVM_PATH = pathlib.Path("/tmp/rvm_mobilenetv3_fp16.torchscript")
+RVM_URL = "https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_mobilenetv3_fp16.torchscript"
+rvm_model = None
+try:
+    if not RVM_PATH.exists():
+        urllib.request.urlretrieve(RVM_URL, RVM_PATH)
+    rvm_model = torch.jit.load(str(RVM_PATH), map_location="cuda").eval()
+    print("[BG-LOCK] RVM FP16 matte READY (Colab)")
+except Exception as exc:
+    print(f"[BG-LOCK] Skipping matte ({exc})")
+
+bg_state = {"rec_cam": [None, None, None, None], "rec_ai": [None, None, None, None], "bg_stable": None}
+
+def _isolate_main(pha: torch.Tensor) -> torch.Tensor:
+    h, w = pha.shape[2], pha.shape[3]
+    small = torch.nn.functional.avg_pool2d(pha, kernel_size=4, stride=4)
+    bin_m = (small[0, 0].float().cpu().numpy() > 0.58).astype(np.uint8)
+    n_lbl, lbls, stats, _ = cv2.connectedComponentsWithStats(bin_m)
+    if n_lbl <= 1:
+        return pha
+    areas = sorted([(int(stats[i, cv2.CC_STAT_AREA]), i) for i in range(1, n_lbl)], reverse=True)
+    if areas[0][0] < 40:
+        return torch.zeros_like(pha)
+    keep = np.zeros_like(bin_m, dtype=np.float32)
+    for area, idx in areas:
+        if area >= max(40, int(areas[0][0] * 0.28)):
+            keep[lbls == idx] = 1.0
+    keep = cv2.dilate(keep, np.ones((5, 5), np.uint8))
+    kt = torch.from_numpy(keep).to(device=pha.device, dtype=pha.dtype).unsqueeze(0).unsqueeze(0)
+    return pha * torch.nn.functional.interpolate(kt, size=(h, w), mode="bilinear", align_corners=False)
+
 @torch.no_grad()
-def infer_bgr(bgr: np.ndarray) -> np.ndarray:
+def infer_bgr(bgr: np.ndarray, preserve_bg: bool = True) -> np.ndarray:
     rgb = cv2.cvtColor(cv2.resize(bgr, (512, 384)), cv2.COLOR_BGR2RGB)
-    x_in = torch.from_numpy(rgb).to(device="cuda", dtype=torch.float16).permute(2, 0, 1).unsqueeze(0).mul_(1.0 / 127.5).sub_(1.0)
+    cam_01 = torch.from_numpy(rgb).to(device="cuda", dtype=torch.float16).permute(2, 0, 1).unsqueeze(0).mul_(1.0 / 255.0)
+    pha_main = None
+    cam_in = cam_01
+    if preserve_bg and rvm_model is not None:
+        _, pha_cam, *bg_state["rec_cam"] = rvm_model(cam_01, *bg_state["rec_cam"], downsample_ratio=1.0)
+        pha_main = _isolate_main(pha_cam)
+        if bg_state["bg_stable"] is None or bg_state["bg_stable"].shape != cam_01.shape:
+            bg_state["bg_stable"] = cam_01.clone()
+        else:
+            bg_zone = (pha_main < 0.12).to(cam_01.dtype)
+            diff_abs = (cam_01 - bg_state["bg_stable"]).abs()
+            if float((diff_abs.mean(dim=1, keepdim=True) * bg_zone).sum() / bg_zone.sum().clamp_(min=1.0)) > 0.10:
+                bg_state["bg_stable"] = cam_01.clone()
+            else:
+                rate = torch.where(diff_abs.amax(dim=1, keepdim=True) >= 0.07, 0.65, 0.03) * bg_zone
+                bg_state["bg_stable"] = bg_state["bg_stable"] * (1.0 - rate) + cam_01 * rate
+        cam_in = pha_main * cam_01 + (1.0 - pha_main) * (bg_state["bg_stable"] * 0.30)
+
+    x_in = cam_in * 2.0 - 1.0
     x_t = stream.encode_image(x_in)
     x_0 = stream.predict_x0_batch(x_t)
-    out = stream.decode_image(x_0)
-    out_u8 = ((out[0].permute(1, 2, 0) * 0.5 + 0.5).clamp_(0.0, 1.0) * 255.0).to(torch.uint8).cpu().numpy()
+    ai_01 = (stream.decode_image(x_0) * 0.5 + 0.5).clamp_(0.0, 1.0)
+    if preserve_bg and rvm_model is not None and pha_main is not None and bg_state["bg_stable"] is not None:
+        if float(pha_main.max()) < 0.05:
+            ai_01 = bg_state["bg_stable"]
+        else:
+            _, pha_ai, *bg_state["rec_ai"] = rvm_model(ai_01, *bg_state["rec_ai"], downsample_ratio=1.0)
+            env = torch.nn.functional.max_pool2d(pha_main, kernel_size=45, stride=1, padding=22)
+            pha_f = torch.nn.functional.avg_pool2d(torch.clamp(torch.maximum(pha_main, pha_ai * env), 0.0, 1.0), kernel_size=3, stride=1, padding=1)
+            ai_01 = pha_f * ai_01 + (1.0 - pha_f) * bg_state["bg_stable"]
+
+    out_u8 = (ai_01[0].permute(1, 2, 0).clamp_(0.0, 1.0) * 255.0).to(torch.uint8).cpu().numpy()
     return cv2.cvtColor(out_u8, cv2.COLOR_RGB2BGR)
 
 # Warmup
 dummy_bgr = np.zeros((384, 512, 3), dtype=np.uint8)
 for _ in range(4):
-    _ = infer_bgr(dummy_bgr)
+    _ = infer_bgr(dummy_bgr, False)
 print(f"[READY] Membuka koneksi ke ${httpScheme}://${wsHost}...")
 
 async def run():
@@ -514,7 +593,7 @@ async def run():
     while True:
         latest_jpg = None
         lock = threading.Lock()
-        state = {"prompt": DEFAULT_PROMPT, "neg": DEFAULT_NEG, "dirty_prompt": False, "dirty_strength": None, "dirty_seed": None, "reset": False}
+        state = {"prompt": DEFAULT_PROMPT, "neg": DEFAULT_NEG, "dirty_prompt": False, "dirty_strength": None, "dirty_seed": None, "reset": False, "preserve_bg": True, "bg_mode": "auto"}
         rx_task = None
         try:
             async with websockets.connect(ws_url, max_size=4_000_000, ping_interval=20, ping_timeout=20) as ws:
@@ -530,9 +609,14 @@ async def run():
                             t = cmd.get("type")
                             if t == "prompt":
                                 state["reset"] = bool(cmd.get("reset", False))
+                                if "preserve_bg" in cmd:
+                                    state["preserve_bg"] = bool(cmd.get("preserve_bg", True))
                                 state["prompt"] = cmd.get("prompt", DEFAULT_PROMPT)
                                 state["neg"] = cmd.get("negative_prompt", DEFAULT_NEG)
                                 state["dirty_prompt"] = True
+                            elif t == "bg_mode":
+                                m = str(cmd.get("mode", "auto")).lower()
+                                state["bg_mode"] = m if m in ("auto", "keep", "ai") else "auto"
                             elif t == "strength":
                                 idx = max(0, min(3, int(cmd.get("index", 1))))
                                 state["dirty_strength"] = STRENGTH_TABLE[idx]
@@ -563,7 +647,8 @@ async def run():
                     arr = cv2.imdecode(np.frombuffer(jpg, np.uint8), cv2.IMREAD_COLOR)
                     if arr is None:
                         continue
-                    out_bgr = cv2.resize(arr, (512, 384)) if state["reset"] else infer_bgr(arr)
+                    eff_bg = (state["bg_mode"] == "keep") or (state["bg_mode"] == "auto" and state["preserve_bg"])
+                    out_bgr = cv2.resize(arr, (512, 384)) if state["reset"] else infer_bgr(arr, eff_bg)
                     ok, enc = cv2.imencode(".jpg", out_bgr, [cv2.IMWRITE_JPEG_QUALITY, 84])
                     if ok:
                         ms = (time.perf_counter() - t0) * 1000.0
@@ -874,6 +959,11 @@ const HTML_PAGE = `<!DOCTYPE html>
       <option value="hd" selected>Kualitas: HD Mulus (~115ms)</option>
       <option value="fast">Kualitas: Turbo 60FPS (~69ms)</option>
     </select>
+    <select id="sel-bg" onchange="sendBgMode(this.value)">
+      <option value="auto" selected>Latar: Asli Rapih (Auto)</option>
+      <option value="keep">Latar: Kunci Penuh</option>
+      <option value="ai">Latar: Ikut Prompt AI</option>
+    </select>
     <button class="small-btn" onclick="sendReseed()">🎲 Ganti Wajah (Seed)</button>
     <button class="small-btn active" id="btn-mirror" onclick="toggleMirror()">Mirror: ON</button>
   </section>
@@ -955,6 +1045,10 @@ function syncControlsToSocket(sock) {
   const vaeEl = document.getElementById("sel-vae");
   if (vaeEl) {
     sock.send(JSON.stringify({ type: "vae_mode", mode: vaeEl.value || "hd" }));
+  }
+  const bgEl = document.getElementById("sel-bg");
+  if (bgEl) {
+    sock.send(JSON.stringify({ type: "bg_mode", mode: bgEl.value || "auto" }));
   }
   if (state.lastPromptPayload) {
     sock.send(JSON.stringify(state.lastPromptPayload));
@@ -1247,6 +1341,7 @@ window.submitPrompt = async function() {
     prompt: cfg.clipPrompt,
     negative_prompt: cfg.negativePrompt,
     reset: !!cfg.reset,
+    preserve_bg: cfg.preserveBg !== false,
   };
   sendCommandAll(state.lastPromptPayload);
 };
@@ -1262,6 +1357,10 @@ window.sendStrength = function(idx) {
 
 window.sendVaeMode = function(mode) {
   sendCommandAll({ type: "vae_mode", mode: mode || "hd" });
+};
+
+window.sendBgMode = function(mode) {
+  sendCommandAll({ type: "bg_mode", mode: mode || "auto" });
 };
 
 window.sendReseed = function() {
@@ -1419,6 +1518,9 @@ Bun.serve<WSData>({
         if (r.lastSeed !== null) {
           try { ws.send(JSON.stringify({ type: "reseed", seed: r.lastSeed })); } catch {}
         }
+        if (r.lastBgMode !== null) {
+          try { ws.send(JSON.stringify({ type: "bg_mode", mode: r.lastBgMode })); } catch {}
+        }
         if (r.lastPrompt) {
           try { ws.send(JSON.stringify({ type: "prompt", ...r.lastPrompt })); } catch {}
         }
@@ -1449,7 +1551,10 @@ Bun.serve<WSData>({
                 prompt: String(parsed.prompt ?? ""),
                 negative_prompt: String(parsed.negative_prompt ?? ""),
                 reset: !!parsed.reset,
+                preserve_bg: parsed.preserve_bg !== false,
               };
+            } else if (parsed.type === "bg_mode") {
+              r.lastBgMode = String(parsed.mode ?? "auto");
             } else if (parsed.type === "strength") {
               r.lastStrength = Number(parsed.index ?? 1);
             } else if (parsed.type === "reseed") {

@@ -1,11 +1,13 @@
 import argparse
 import asyncio
+import contextlib
 import gc
 import json
 import queue
 import sys
 import threading
 import time
+import urllib.request
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Optional, Set, Tuple
@@ -17,6 +19,7 @@ if str(ROOT_DIR) not in sys.path:
 import cv2
 import numpy as np
 import torch
+import torch.nn.functional as F
 import websockets
 from diffusers.models.autoencoder_tiny import AutoencoderTinyOutput
 from diffusers.models.vae import DecoderOutput
@@ -117,6 +120,99 @@ class SwitchableTRTVAE:
         return DecoderOutput(sample=images)
 
 
+DEFAULT_RVM_PATH = Path("D:/StreamDiffusion_Data/models_rt/rvm_mobilenetv3_fp16.torchscript")
+RVM_DOWNLOAD_URL = "https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_mobilenetv3_fp16.torchscript"
+
+
+class PersonBackgroundLock:
+    """Locks the real webcam background using FP16 RVM matting while letting AI hair/outfits transform cleanly."""
+
+    def __init__(self, device, dtype, model_path: Path = DEFAULT_RVM_PATH) -> None:
+        self.device = device
+        self.dtype = dtype
+        self.model = None
+        self.enabled = False
+        self.rec_cam = [None, None, None, None]
+        self.rec_ai = [None, None, None, None]
+        self.bg_stable: Optional[torch.Tensor] = None
+
+        try:
+            if not model_path.exists() or model_path.stat().st_size < 1_000_000:
+                model_path.parent.mkdir(parents=True, exist_ok=True)
+                print(f"[BG-LOCK] Downloading {model_path.name}...")
+                urllib.request.urlretrieve(RVM_DOWNLOAD_URL, model_path)
+            self.model = torch.jit.load(str(model_path), map_location=device).eval()
+            self.enabled = True
+            print(f"[BG-LOCK] RVM FP16 person matte READY ({model_path.name})")
+        except Exception as exc:
+            print(f"[BG-LOCK] Disabled (failed to load RVM: {exc})")
+
+    def reset(self, clear_bg: bool = False) -> None:
+        self.rec_cam = [None, None, None, None]
+        self.rec_ai = [None, None, None, None]
+        if clear_bg:
+            self.bg_stable = None
+
+    @staticmethod
+    def _isolate_main_person(pha: torch.Tensor) -> torch.Tensor:
+        # Downsample 4x for fast CPU blob filtering so far background bystanders stay untouched.
+        h, w = pha.shape[2], pha.shape[3]
+        small = F.avg_pool2d(pha, kernel_size=4, stride=4)
+        bin_m = (small[0, 0].float().cpu().numpy() > 0.58).astype(np.uint8)
+        n_lbl, lbls, stats, _ = cv2.connectedComponentsWithStats(bin_m)
+        if n_lbl <= 1:
+            return pha
+        areas = sorted([(int(stats[i, cv2.CC_STAT_AREA]), i) for i in range(1, n_lbl)], reverse=True)
+        max_a = areas[0][0]
+        if max_a < 40:
+            return torch.zeros_like(pha)
+        keep = np.zeros_like(bin_m, dtype=np.float32)
+        for area, idx in areas:
+            if area >= max(40, int(max_a * 0.28)):
+                keep[lbls == idx] = 1.0
+        keep = cv2.dilate(keep, np.ones((5, 5), np.uint8))
+        keep_t = torch.from_numpy(keep).to(device=pha.device, dtype=pha.dtype).unsqueeze(0).unsqueeze(0)
+        keep_full = F.interpolate(keep_t, size=(h, w), mode="bilinear", align_corners=False)
+        return pha * keep_full
+
+    def prepare_input(self, cam_01: torch.Tensor) -> Tuple[torch.Tensor, Optional[torch.Tensor]]:
+        if not self.enabled or self.model is None:
+            return cam_01, None
+        _, pha_cam, *self.rec_cam = self.model(cam_01, *self.rec_cam, downsample_ratio=1.0)
+        pha_main = self._isolate_main_person(pha_cam)
+
+        if self.bg_stable is None or self.bg_stable.shape != cam_01.shape:
+            self.bg_stable = cam_01.clone()
+        else:
+            bg_zone = (pha_main < 0.12).to(cam_01.dtype)
+            bg_count = bg_zone.sum().clamp_(min=1.0)
+            diff_abs = (cam_01 - self.bg_stable).abs()
+            mean_bg_diff = (diff_abs.mean(dim=1, keepdim=True) * bg_zone).sum() / bg_count
+            if float(mean_bg_diff) > 0.10:
+                self.bg_stable = cam_01.clone()
+            else:
+                # Freeze static room pixels against webcam noise while catching real movement cleanly.
+                pix_diff = diff_abs.amax(dim=1, keepdim=True)
+                rate = torch.where(pix_diff >= 0.07, 0.65, 0.03) * bg_zone
+                self.bg_stable = self.bg_stable * (1.0 - rate) + cam_01 * rate
+
+        # Dim room behind person before UNet so it avoids hallucinating trees/glow around hair edges.
+        bg_ctx = self.bg_stable * 0.30
+        cam_clean = pha_main * cam_01 + (1.0 - pha_main) * bg_ctx
+        return cam_clean, pha_main
+
+    def composite_output(self, ai_01: torch.Tensor, pha_main: Optional[torch.Tensor]) -> torch.Tensor:
+        if not self.enabled or self.model is None or pha_main is None or self.bg_stable is None:
+            return ai_01
+        if float(pha_main.max()) < 0.05:
+            return self.bg_stable
+        _, pha_ai, *self.rec_ai = self.model(ai_01, *self.rec_ai, downsample_ratio=1.0)
+        env = F.max_pool2d(pha_main, kernel_size=45, stride=1, padding=22)
+        pha_hair = torch.clamp(torch.maximum(pha_main, pha_ai * env), 0.0, 1.0)
+        pha_final = F.avg_pool2d(pha_hair, kernel_size=3, stride=1, padding=1)
+        return pha_final * ai_01 + (1.0 - pha_final) * self.bg_stable
+
+
 @torch.no_grad()
 def infer_frame_hybrid(
     stream,
@@ -126,37 +222,38 @@ def infer_frame_hybrid(
     frame_bgr: np.ndarray,
     temporal_lock: float,
     sharpen: float,
+    bg_lock: Optional[PersonBackgroundLock] = None,
+    preserve_bg: bool = True,
 ) -> np.ndarray:
     rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
     inp_u8 = torch.from_numpy(rgb)
     dec_scale = getattr(vae, "dec_scale", 0.18215)
+    stream_ctx = torch.cuda.stream(cuda_stream.torch_stream) if cuda_stream is not None else contextlib.nullcontext()
 
-    if cuda_stream is not None:
-        with torch.cuda.stream(cuda_stream.torch_stream):
-            cam_01 = (
-                inp_u8.to(device=stream.device, non_blocking=True)
-                .permute(2, 0, 1)
-                .unsqueeze(0)
-                .to(stream.dtype)
-                .mul_(1.0 / 255.0)
-            )
-            x_in = cam_01 * 2.0 - 1.0
-            x_t = stream.encode_image(x_in)
-            x_0 = stream.predict_x0_batch(x_t)
-            decoded = vae.decode(x_0 / dec_scale, return_dict=False)[0]
-            ai_01 = (decoded * 0.5 + 0.5).clamp_(0.0, 1.0)
-            final_01 = postproc.process(cam_01, ai_01, temporal_lock=temporal_lock, sharpen_strength=sharpen)
-            out_u8 = (final_01[0].permute(1, 2, 0) * 255.0).to(torch.uint8).cpu()
-        cuda_stream.synchronize()
-    else:
-        cam_01 = inp_u8.to(device=stream.device).permute(2, 0, 1).unsqueeze(0).to(stream.dtype).mul_(1.0 / 255.0)
-        x_in = cam_01 * 2.0 - 1.0
+    with stream_ctx:
+        cam_01 = (
+            inp_u8.to(device=stream.device, non_blocking=(cuda_stream is not None))
+            .permute(2, 0, 1)
+            .unsqueeze(0)
+            .to(stream.dtype)
+            .mul_(1.0 / 255.0)
+        )
+        if bg_lock is not None and preserve_bg:
+            cam_in, pha_main = bg_lock.prepare_input(cam_01)
+        else:
+            cam_in, pha_main = cam_01, None
+        x_in = cam_in * 2.0 - 1.0
         x_t = stream.encode_image(x_in)
         x_0 = stream.predict_x0_batch(x_t)
         decoded = vae.decode(x_0 / dec_scale, return_dict=False)[0]
         ai_01 = (decoded * 0.5 + 0.5).clamp_(0.0, 1.0)
-        final_01 = postproc.process(cam_01, ai_01, temporal_lock=temporal_lock, sharpen_strength=sharpen)
+        ai_proc = postproc.process(cam_01, ai_01, temporal_lock=temporal_lock, sharpen_strength=sharpen)
+        final_01 = bg_lock.composite_output(ai_proc, pha_main) if (bg_lock is not None and preserve_bg) else ai_proc
         out_u8 = (final_01[0].permute(1, 2, 0) * 255.0).to(torch.uint8).cpu()
+
+    if cuda_stream is not None:
+        cuda_stream.synchronize()
+    else:
         torch.cuda.synchronize()
 
     return cv2.cvtColor(out_u8.numpy(), cv2.COLOR_RGB2BGR)
@@ -344,6 +441,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=42, help="Initial identity seed")
     parser.add_argument("--no-framegen", action="store_true", help="Disable Optical-Flow framegen on local path")
     parser.add_argument("--no-trt", action="store_true", help="Fallback to PyTorch without TensorRT")
+    parser.add_argument("--no-bg-lock", action="store_true", help="Disable RVM background preservation")
     parser.add_argument("--dry-run", action="store_true", help="Benchmark both fast/hd modes and exit")
     args = parser.parse_args()
 
@@ -419,6 +517,15 @@ def main() -> None:
     )
     update_stream_prompt_safe(stream, DEFAULT_CLEAN_PROMPT, DEFAULT_CLEAN_NEG)
     postproc = GpuPostProcessor(stream.device, stream.dtype)
+    bg_lock = None if args.no_bg_lock else PersonBackgroundLock(stream.device, stream.dtype)
+    if bg_lock is not None and bg_lock.enabled:
+        dummy_bg = torch.zeros((1, 3, args.height, args.width), device=stream.device, dtype=stream.dtype)
+        with torch.no_grad():
+            for _ in range(2):
+                ci, pm = bg_lock.prepare_input(dummy_bg)
+                _ = bg_lock.composite_output(dummy_bg, pm)
+        bg_lock.reset(clear_bg=True)
+        torch.cuda.synchronize()
 
     if args.dry_run:
         dummy = np.zeros((args.height, args.width, 3), dtype=np.uint8)
@@ -426,10 +533,16 @@ def main() -> None:
             if hasattr(stream.vae, "set_mode"):
                 stream.vae.set_mode(m)
             for _ in range(5):
-                infer_frame_hybrid(stream, cuda_stream, postproc, stream.vae, dummy, args.temporal_lock, args.sharpen)
+                infer_frame_hybrid(
+                    stream, cuda_stream, postproc, stream.vae, dummy, args.temporal_lock, args.sharpen,
+                    bg_lock=bg_lock, preserve_bg=True,
+                )
             t0 = time.perf_counter()
             for _ in range(30):
-                _ = infer_frame_hybrid(stream, cuda_stream, postproc, stream.vae, dummy, args.temporal_lock, args.sharpen)
+                _ = infer_frame_hybrid(
+                    stream, cuda_stream, postproc, stream.vae, dummy, args.temporal_lock, args.sharpen,
+                    bg_lock=bg_lock, preserve_bg=True,
+                )
             ms = (time.perf_counter() - t0) * 1000.0 / 30.0
             print(f"[DRY-RUN:{m}] {ms:.2f} ms/frame ({1000.0 / max(ms, 1.0):.1f} FPS AI)")
         return
@@ -500,6 +613,8 @@ def main() -> None:
         threading.Thread(target=framegen_loop, daemon=True).start()
 
     reset_passthrough = False
+    prompt_preserve_bg = True
+    bg_mode = "auto"
     ema_ms = 0.0
     sent_frames = 0
     prev_out: Optional[np.ndarray] = None
@@ -510,12 +625,24 @@ def main() -> None:
                 cmd = cmd_queue.get_nowait()
                 ctype = cmd.get("type")
                 if ctype == "prompt":
-                    reset_passthrough = bool(cmd.get("reset", False))
+                    new_reset = bool(cmd.get("reset", False))
+                    if bg_lock is not None and new_reset != reset_passthrough:
+                        bg_lock.reset(clear_bg=True)
+                    reset_passthrough = new_reset
+                    if "preserve_bg" in cmd:
+                        prompt_preserve_bg = bool(cmd.get("preserve_bg", True))
                     prompt_txt = str(cmd.get("prompt") or DEFAULT_CLEAN_PROMPT)
                     neg_txt = str(cmd.get("negative_prompt") or DEFAULT_CLEAN_NEG)
                     update_stream_prompt_safe(stream, prompt_txt, neg_txt)
                     postproc.reset()
-                    print(f"[PROMPT] reset={reset_passthrough} -> {prompt_txt[:85]}")
+                    print(f"[PROMPT] reset={reset_passthrough} preserve_bg={prompt_preserve_bg} -> {prompt_txt[:75]}")
+                elif ctype == "bg_mode":
+                    m_val = str(cmd.get("mode", "auto")).lower()
+                    bg_mode = m_val if m_val in ("auto", "keep", "ai") else "auto"
+                    postproc.reset()
+                    if bg_lock is not None:
+                        bg_lock.reset(clear_bg=False)
+                    print(f"[BG_MODE] switched -> {bg_mode}")
                 elif ctype == "strength":
                     idx = max(0, min(len(STRENGTH_2STEP) - 1, int(cmd.get("index", 1))))
                     update_stream_timesteps(stream, STRENGTH_2STEP[idx][1], 50)
@@ -546,6 +673,7 @@ def main() -> None:
             if arr.shape[1] != args.width or arr.shape[0] != args.height:
                 arr = cv2.resize(arr, (args.width, args.height), interpolation=cv2.INTER_AREA)
 
+            effective_preserve = (bg_mode == "keep") or (bg_mode == "auto" and prompt_preserve_bg)
             t0 = time.perf_counter()
             if reset_passthrough:
                 out_bgr = arr
@@ -558,6 +686,8 @@ def main() -> None:
                     arr,
                     args.temporal_lock,
                     args.sharpen,
+                    bg_lock=bg_lock,
+                    preserve_bg=effective_preserve,
                 )
 
             ok, enc = cv2.imencode(".jpg", out_bgr, encode_params)

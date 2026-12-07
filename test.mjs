@@ -33,6 +33,7 @@ try {
         c.clipPrompt.includes("wearing elegant red evening dress") &&
         c.negativePrompt.includes("male") &&
         c.negativePrompt.includes("shirtless") &&
+        c.preserveBg === true &&
         c.reset === false,
     ],
     [
@@ -42,6 +43,7 @@ try {
         c.clipPrompt.includes("long sleek black hair") &&
         c.clipPrompt.includes("white crew-neck cotton t-shirt") &&
         !c.clipPrompt.includes("transform") &&
+        c.preserveBg === true &&
         c.negativePrompt.includes("shirtless"),
     ],
     [
@@ -49,12 +51,17 @@ try {
       (c) =>
         c.style === "cyberpunk" &&
         c.background === "neon_city" &&
+        c.preserveBg === false &&
         c.accessory === "visor" &&
         c.clipPrompt.includes("cyborg robot"),
     ],
     [
+      "ubah seluruh badan jadi robot cyberpunk latar tetap asli",
+      (c) => c.style === "cyberpunk" && c.preserveBg === true,
+    ],
+    [
       "gaya anime blush background pantai senja",
-      (c) => c.style === "anime" && c.accessory === "blush" && c.background === "beach",
+      (c) => c.style === "anime" && c.accessory === "blush" && c.background === "beach" && c.preserveBg === false,
     ],
     [
       "reset",
@@ -81,7 +88,7 @@ try {
       }),
     )
   ).text();
-  if (!workerPy.includes('WS_SCHEME = "wss"') || !workerPy.includes("stream.encode_image")) {
+  if (!workerPy.includes('WS_SCHEME = "wss"') || !workerPy.includes("stream.encode_image") || !workerPy.includes("preserve_bg") || !workerPy.includes("bg_mode")) {
     throw new Error("cloud-gpu-worker.py invalid");
   }
   const workerTmp = path.join(dir, ".worker-check.py");
@@ -106,7 +113,7 @@ try {
 
   const html = await (await serve.fetch(new Request("http://x/"))).text();
   const m = html.match(/<script type="module">([\s\S]*?)<\/script>/);
-  if (!m || !m[1].includes("connectRelayWS") || !m[1].includes("connectLocalDirectWS") || !m[1].includes("drawFitCrop")) {
+  if (!m || !html.includes('id="sel-bg"') || !m[1].includes("connectRelayWS") || !m[1].includes("connectLocalDirectWS") || !m[1].includes("drawFitCrop") || !m[1].includes("sendBgMode")) {
     throw new Error("client script missing");
   }
   const clientPath = path.join(dir, ".client-check.mjs");
